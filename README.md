@@ -7,29 +7,29 @@
   <img src="https://img.shields.io/badge/python-3.11%2B-2a78d6" alt="Python 3.11+">
   <img src="https://img.shields.io/badge/PostgreSQL-16-4169e1?logo=postgresql&logoColor=white" alt="PostgreSQL 16">
   <img src="https://img.shields.io/badge/license-MIT-52514e" alt="MIT">
-  <a href="https://github.com/silvano-moraes-de-souza/30-days-data-eng"><img src="https://img.shields.io/badge/30%20days-day%2001-0b0b0b" alt="30 Days of Data & Software Engineering"></a>
+  <a href="https://github.com/silvano-moraes-de-souza/30-days-data-eng"><img src="https://img.shields.io/badge/30%20dias-dia%2001-0b0b0b" alt="30 Dias de Dados e Engenharia de Software"></a>
 </p>
 
-> Raw e-commerce files in, a PostgreSQL star schema out. Every batch loads in one transaction, reruns change nothing, and the run is only marked successful when row counts and money totals match between source and mart.
+> Arquivos brutos de e-commerce entram, um esquema estrela em PostgreSQL sai. Cada lote carrega em uma transação, reexecuções não mudam nada, e a execução só é marcada como bem-sucedida quando as contagens de linhas e os totais em dinheiro batem entre a origem e o mart.
 
 <table>
 <tr>
-<td align="center"><b>2.7x</b><br/>faster raw load with COPY<br/>than batched INSERT</td>
-<td align="center"><b>3.9M rows</b><br/>end to end in 248 s<br/>(scale 10, median of 3)</td>
-<td align="center"><b>6 checks</b><br/>reconcile counts and cents<br/>between raw and mart</td>
-<td align="center"><b>13 tests</b><br/>95% coverage, against<br/>real PostgreSQL 16</td>
+<td align="center"><b>2,7x</b><br/>carga bruta mais rápida com COPY<br/>do que com INSERT em lotes</td>
+<td align="center"><b>3,9M linhas</b><br/>de ponta a ponta em 248 s<br/>(escala 10, mediana de 3)</td>
+<td align="center"><b>6 checagens</b><br/>reconciliam contagens e centavos<br/>entre o bruto e o mart</td>
+<td align="center"><b>13 testes</b><br/>95% de cobertura, contra<br/>PostgreSQL 16 real</td>
 </tr>
 </table>
 
-<sub>All numbers come from <a href="bench/run.py">bench/run.py</a> and <a href="results/">results/</a>. Details in <a href="#results">Results</a>.</sub>
+<sub>Todos os números vêm de <a href="bench/run.py">bench/run.py</a> e de <a href="results/">results/</a>. Detalhes em <a href="#results">Resultados</a>.</sub>
 
-**Contents:** [Problem](#problem) · [Solution](#solution) · [Quickstart](#quickstart) · [Results](#results) · [How it works](#how-it-works) · [Engineering decisions](#engineering-decisions) · [Tests](#tests) · [Limitations](#limitations)
+**Conteúdo:** [Problema](#problema) · [Solução](#solucao) · [Quickstart](#quickstart) · [Resultados](#resultados) · [Como funciona](#como-funciona) · [Decisões de engenharia](#decisoes-de-engenharia) · [Testes](#testes) · [Limitações](#limitacoes)
 
-## Problem
+## Problema
 
-An analytics team needs order, customer, product and payment data in a shape it can query: a star schema with clean dimensions and facts at a known grain. The load has to be safe to rerun after a failure, it has to reject files whose structure changed upstream, and someone has to be able to prove that no order and no cent was lost on the way.
+Um time de analytics precisa dos dados de pedidos, clientes, produtos e pagamentos num formato que consiga consultar: um esquema estrela com dimensões limpas e fatos numa granularidade conhecida. A carga precisa ser segura para reexecutar depois de uma falha, precisa rejeitar arquivos cuja estrutura mudou a montante, e alguém precisa conseguir provar que nenhum pedido e nenhum centavo se perdeu no caminho.
 
-## Solution
+## Solução
 
 ```mermaid
 flowchart LR
@@ -43,19 +43,19 @@ flowchart LR
     R --> META[(meta.pipeline_runs<br/>timings, checks, errors)]
 ```
 
-| Layer | Tables | Grain |
+| Camada | Tabelas | Granularidade |
 |---|---|---|
-| raw | customers, products, orders, order_items, payments | one row per source row, tagged with `_batch_id` |
-| mart | `dim_date`, `dim_customer`, `dim_product` | one row per day / customer / product (surrogate keys, SCD type 1) |
-| mart | `fact_orders` | one row per order, with payment and delivery attached |
-| mart | `fact_order_items` | one row per order line, with cost and gross margin |
-| meta | `pipeline_runs` | one row per run: stage timings, row counts, reconciliation results, error |
+| raw | customers, products, orders, order_items, payments | uma linha por linha da origem, marcada com `_batch_id` |
+| mart | `dim_date`, `dim_customer`, `dim_product` | uma linha por dia / cliente / produto (chaves substitutas, SCD tipo 1) |
+| mart | `fact_orders` | uma linha por pedido, com pagamento e entrega anexados |
+| mart | `fact_order_items` | uma linha por item do pedido, com custo e margem bruta |
+| meta | `pipeline_runs` | uma linha por execução: tempos por etapa, contagens de linhas, resultados da reconciliação, erro |
 
-Data comes from [shopflow-datagen](https://github.com/silvano-moraes-de-souza/shopflow-datagen), the shared dataset of this series.
+Os dados vêm de [shopflow-datagen](https://github.com/silvano-moraes-de-souza/shopflow-datagen), o dataset compartilhado desta série.
 
 ## Quickstart
 
-With Docker:
+Com Docker:
 
 ```bash
 cp .env.example .env
@@ -64,24 +64,24 @@ docker compose run --rm pipeline run --scale 1
 docker compose run --rm pipeline runs
 ```
 
-Without Docker, against any PostgreSQL:
+Sem Docker, contra qualquer PostgreSQL:
 
 ```bash
 uv sync
 export DATABASE_URL=postgresql://user:pass@localhost:5432/ecom_pipeline
-uv run ecom-pipeline run --scale 1                # generate a snapshot and load it
-uv run ecom-pipeline run --source data/sf1        # load an existing snapshot
+uv run ecom-pipeline run --scale 1                # gera um snapshot e carrega
+uv run ecom-pipeline run --source data/sf1        # carrega um snapshot existente
 uv run ecom-pipeline run --scale 1 --method insert
-uv run ecom-pipeline runs                         # last 20 runs
+uv run ecom-pipeline runs                         # últimas 20 execuções
 ```
 
-Tests need no setup on Python 3.11 and 3.12: without `TEST_DATABASE_URL` they start an embedded PostgreSQL 16 ([pgserver](https://github.com/orm011/pgserver)). On 3.13, which pgserver does not support yet, point `TEST_DATABASE_URL` at any PostgreSQL.
+Os testes não precisam de preparação em Python 3.11 e 3.12: sem `TEST_DATABASE_URL` eles sobem um PostgreSQL 16 embutido ([pgserver](https://github.com/orm011/pgserver)). Em 3.13, que o pgserver ainda não suporta, aponte `TEST_DATABASE_URL` para qualquer PostgreSQL.
 
 ```bash
 uv run pytest
 ```
 
-Once loaded, the mart answers questions like this one (real output at scale 1):
+Depois de carregado, o mart responde perguntas como esta (saída real na escala 1):
 
 ```sql
 SELECT p.category,
@@ -99,108 +99,108 @@ LIMIT 5;
 
 | category | orders | revenue_brl | margin_pct |
 |---|---:|---:|---:|
-| electronics | 3,522 | 5,042,638 | 41.1 |
-| computers | 1,430 | 3,802,596 | 39.6 |
-| fashion | 14,676 | 2,444,972 | 39.6 |
-| home | 10,509 | 1,936,824 | 39.7 |
-| sports | 6,276 | 1,568,845 | 41.7 |
+| electronics | 3.522 | 5.042.638 | 41,1 |
+| computers | 1.430 | 3.802.596 | 39,6 |
+| fashion | 14.676 | 2.444.972 | 39,6 |
+| home | 10.509 | 1.936.824 | 39,7 |
+| sports | 6.276 | 1.568.845 | 41,7 |
 
-## Results
+## Resultados
 
-Measured with [`bench/run.py`](bench/run.py): 1 warmup and 3 timed runs per case, source files generated beforehand and not timed. Database: embedded PostgreSQL 16 on the same laptop (Intel Tiger Lake-H, 6 cores / 12 threads, 23.8 GB RAM, Windows 11). Raw numbers: [`results/load_copy_vs_insert.json`](results/load_copy_vs_insert.json), [`results/end_to_end_by_scale.json`](results/end_to_end_by_scale.json).
+Medido com [`bench/run.py`](bench/run.py): 1 aquecimento e 3 execuções cronometradas por caso, com os arquivos de origem gerados antes e fora da cronometragem. Banco: PostgreSQL 16 embutido no mesmo laptop (Intel Tiger Lake-H, 6 núcleos / 12 threads, 23,8 GB de RAM, Windows 11). Números brutos: [`results/load_copy_vs_insert.json`](results/load_copy_vs_insert.json), [`results/end_to_end_by_scale.json`](results/end_to_end_by_scale.json).
 
-### COPY vs INSERT for the raw load
+### COPY contra INSERT na carga bruta
 
-| Method | Scale | Rows | Median | Min / max | Rows per second |
+| Método | Escala | Linhas | Mediana | Mín / máx | Linhas por segundo |
 |---|---:|---:|---:|---:|---:|
-| COPY | 0.1 | 40,867 | 0.73 s | 0.69 / 0.81 s | 56,133 |
-| INSERT (executemany) | 0.1 | 40,867 | 2.45 s | 2.04 / 2.53 s | 16,706 |
-| COPY | 1 | 394,351 | 8.63 s | 8.41 / 9.61 s | 45,715 |
-| INSERT (executemany) | 1 | 394,351 | 23.28 s | 17.50 / 26.09 s | 16,940 |
+| COPY | 0.1 | 40.867 | 0,73 s | 0,69 / 0,81 s | 56.133 |
+| INSERT (executemany) | 0.1 | 40.867 | 2,45 s | 2,04 / 2,53 s | 16.706 |
+| COPY | 1 | 394.351 | 8,63 s | 8,41 / 9,61 s | 45.715 |
+| INSERT (executemany) | 1 | 394.351 | 23,28 s | 17,50 / 26,09 s | 16.940 |
 
 ![COPY vs INSERT](docs/assets/load_copy_vs_insert_rows_per_s.png)
 
-COPY is 2.7x faster at scale 1, even with psycopg pipelining the INSERTs. The pipeline uses COPY by default; `--method insert` stays for comparison and for tests, which check that both methods build an identical mart.
+COPY é 2,7x mais rápido na escala 1, mesmo com o psycopg fazendo pipelining dos INSERTs. O pipeline usa COPY por padrão; `--method insert` fica para comparação e para os testes, que verificam que os dois métodos constroem um mart idêntico.
 
-### End to end by scale
+### De ponta a ponta por escala
 
-| Scale | Rows | Median total | Min / max | Load | Transform | Reconcile | Peak RSS |
+| Escala | Linhas | Total mediano | Mín / máx | Carga | Transformação | Reconciliação | Pico de RSS |
 |---:|---:|---:|---:|---:|---:|---:|---:|
-| 0.1 | 40,867 | 2.55 s | 2.11 / 2.69 s | 1.07 s | 1.40 s | 0.05 s | 219 MB |
-| 1 | 394,351 | 25.24 s | 24.62 / 27.30 s | 10.14 s | 16.70 s | 0.38 s | 245 MB |
-| 10 | 3,915,163 | 248.43 s | 240.85 / 276.55 s | 89.52 s | 183.48 s | 3.44 s | 354 MB |
+| 0.1 | 40.867 | 2,55 s | 2,11 / 2,69 s | 1,07 s | 1,40 s | 0,05 s | 219 MB |
+| 1 | 394.351 | 25,24 s | 24,62 / 27,30 s | 10,14 s | 16,70 s | 0,38 s | 245 MB |
+| 10 | 3.915.163 | 248,43 s | 240,85 / 276,55 s | 89,52 s | 183,48 s | 3,44 s | 354 MB |
 
-<sub>The stage split comes from the last of the three runs; totals are medians.</sub>
+<sub>A divisão por etapas vem da última das três execuções; os totais são medianas.</sub>
 
-![End to end by scale](docs/assets/end_to_end_by_scale_median_s.png)
+![De ponta a ponta por escala](docs/assets/end_to_end_by_scale_median_s.png)
 
-Time grows linearly with volume: 10x the rows takes about 10x as long. The load was not the bottleneck: the SQL transform takes about two thirds of the time (66% at scale 10, 61% at scale 1). Its upserts sort each raw table with `DISTINCT ON` and update every conflicting row. Profiling and tuning that is the subject of day 05 (SQL Performance Lab). Python memory stays under 360 MB at 3.9 million rows because Parquet is streamed in batches of 100k rows.
+O tempo cresce linearmente com o volume: 10x as linhas leva cerca de 10x o tempo. A carga não foi o gargalo: a transformação em SQL leva cerca de dois terços do tempo (66% na escala 10, 61% na escala 1). Seus upserts ordenam cada tabela raw com `DISTINCT ON` e atualizam todas as linhas em conflito. Perfilar e ajustar isso é o assunto do dia 05 (SQL Performance Lab). A memória do Python fica abaixo de 360 MB com 3,9 milhões de linhas porque o Parquet é lido em lotes de 100 mil linhas.
 
-## How it works
+## Como funciona
 
-**Load.** Each Parquet part file is checked against a fixed column list first. A file with a missing or extra column (the upstream schema drift that shopflow-datagen can simulate) raises `SchemaMismatchError` before any row lands. Record batches of 100k rows are converted to CSV in memory by PyArrow and streamed into `COPY raw.<table> FROM STDIN`. The batch's previous rows are deleted in the same transaction, so a rerun replaces the batch instead of appending to it.
+**Carga.** Cada part file Parquet é verificado primeiro contra uma lista fixa de colunas. Um arquivo com coluna faltando ou sobrando (o drift de esquema a montante que o shopflow-datagen consegue simular) levanta `SchemaMismatchError` antes de qualquer linha entrar. Lotes de 100 mil linhas são convertidos para CSV em memória pelo PyArrow e enviados para `COPY raw.<table> FROM STDIN`. As linhas anteriores do lote são apagadas na mesma transação, então uma reexecução substitui o lote em vez de acrescentar a ele.
 
-**Transform.** Five upserts in one transaction, keyed on natural keys: `dim_date` from the order date range, `dim_customer` and `dim_product` as SCD type 1 (an update only touches rows whose attributes changed), then `fact_orders` and `fact_order_items`. Duplicate source rows collapse with `DISTINCT ON`, keeping the latest load. Business dates are in Brasilia time.
+**Transformação.** Cinco upserts em uma transação, com chaves naturais: `dim_date` a partir do intervalo de datas dos pedidos, `dim_customer` e `dim_product` como SCD tipo 1 (uma atualização só toca as linhas cujos atributos mudaram), depois `fact_orders` e `fact_order_items`. Linhas duplicadas na origem colapsam com `DISTINCT ON`, mantendo a carga mais recente. As datas de negócio ficam em horário de Brasília.
 
-**Reconcile.** Six checks compare raw and mart for the batch: order and item row counts, order totals and line totals in cents, and the number of facts pointing at the Unknown customer or product. The run is marked `success` only if all of them match, and every check is stored in `meta.pipeline_runs.checks`.
+**Reconciliação.** Seis checagens comparam raw e mart para o lote: contagens de linhas de pedidos e itens, totais de pedidos e de itens em centavos, e o número de fatos apontando para o cliente ou produto Unknown. A execução só é marcada `success` se todas baterem, e cada checagem fica gravada em `meta.pipeline_runs.checks`.
 
-## Engineering decisions
+## Decisões de engenharia
 
-| Decision | Alternatives | Reason |
+| Decisão | Alternativas | Motivo |
 |---|---|---|
-| ELT: land raw, transform in SQL | Transform in pandas before loading | The database does the joins and aggregations it is built for, raw stays available for replays and audits, and the logic lives in versioned SQL. |
-| COPY for the load | INSERT, `executemany`, pandas `to_sql` | 2.7x the throughput of pipelined INSERTs in the benchmark above. |
-| Delete and reload the batch in one transaction | Upsert every raw row | Raw is a log of what arrived. Replacing the batch atomically makes reruns safe without needing a key on source rows that may themselves be duplicated. |
-| Upserts on natural keys in the mart | Truncate and rebuild the mart | Other batches already in the mart are untouched, and a rerun of the same batch is a no-op. |
-| Surrogate keys plus an Unknown member (-1) | Natural keys only, or dropping orphan facts | A line whose product is missing still loads and still counts in revenue; the reconciliation check reports it instead of hiding it. |
-| Money as integer cents | `numeric` or `float` | Exact sums, and the same representation as the source. |
-| Fixed UTC-3 offset for business dates | `AT TIME ZONE 'America/Sao_Paulo'` | Brazil has had no daylight saving time since 2019, so the offset is exact for this data. It also works on PostgreSQL builds without a time zone database, such as the embedded server used in tests on Windows. |
-| Real PostgreSQL in tests | SQLite or mocks | Upserts, `DISTINCT ON`, identity columns and COPY behave differently or do not exist elsewhere. pgserver locally and a service container in CI keep the tests honest. |
+| ELT: pousar o raw, transformar em SQL | Transformar em pandas antes de carregar | O banco faz os joins e agregações para os quais foi feito, o raw fica disponível para replays e auditorias, e a lógica vive em SQL versionado. |
+| COPY para a carga | INSERT, `executemany`, `to_sql` do pandas | 2,7x o throughput dos INSERTs com pipeline no benchmark acima. |
+| Apagar e recarregar o lote em uma transação | Upsert em cada linha raw | O raw é um log do que chegou. Substituir o lote atomicamente torna as reexecuções seguras sem precisar de chave em linhas de origem que podem estar duplicadas. |
+| Upserts por chaves naturais no mart | Truncar e reconstruir o mart | Outros lotes já presentes no mart ficam intactos, e reexecutar o mesmo lote é no-op. |
+| Chaves substitutas mais um membro Unknown (-1) | Só chaves naturais, ou descartar fatos órfãos | Um item cujo produto está faltando ainda carrega e ainda conta no faturamento; a checagem de reconciliação o relata em vez de escondê-lo. |
+| Dinheiro como centavos inteiros | `numeric` ou `float` | Somatórios exatos, e a mesma representação da origem. |
+| Offset fixo UTC-3 para datas de negócio | `AT TIME ZONE 'America/Sao_Paulo'` | O Brasil não tem horário de verão desde 2019, então o offset é exato para estes dados. Também funciona em builds do PostgreSQL sem banco de fusos, como o servidor embutido usado nos testes no Windows. |
+| PostgreSQL real nos testes | SQLite ou mocks | Upserts, `DISTINCT ON`, colunas identity e COPY se comportam diferente ou não existem em outros bancos. pgserver localmente e um service container no CI mantêm os testes honestos. |
 
-## Tests
+## Testes
 
-13 tests (9 for the pipeline, 4 for the shared benchmark tooling), 95% coverage, all pipeline tests against PostgreSQL 16:
+13 testes (9 do pipeline, 4 das ferramentas de benchmark compartilhadas), 95% de cobertura, todos os testes do pipeline contra PostgreSQL 16:
 
-| Test | What it proves |
+| Teste | O que prova |
 |---|---|
-| run and reconcile | every table loads, row counts match the source manifest, the run is recorded as success |
-| idempotent rerun | running the same batch twice leaves raw and mart counts unchanged |
-| COPY vs INSERT | both methods produce the same order count and totals |
-| star schema invariants | every fact date exists in `dim_date`, margin = revenue − cost on every line, `item_count` matches the item fact, no negative delivery times, dates in Brasilia time |
-| dirty data | duplicated orders collapse to one fact each; orphan products load against the Unknown member and fail reconciliation |
-| schema drift | a renamed column is rejected, nothing is loaded, the run is recorded as failed |
-| reconciliation | deleting one fact row is detected by exactly the two checks it should trip |
+| executar e reconciliar | todas as tabelas carregam, as contagens batem com o manifesto da origem, a execução fica registrada como sucesso |
+| reexecução idempotente | rodar o mesmo lote duas vezes deixa as contagens de raw e mart inalteradas |
+| COPY vs INSERT | os dois métodos produzem a mesma contagem de pedidos e os mesmos totais |
+| invariantes do esquema estrela | toda data de fato existe em `dim_date`, margem = receita − custo em cada linha, `item_count` bate com o fato de itens, nenhum tempo de entrega negativo, datas em horário de Brasília |
+| dados sujos | pedidos duplicados colapsam para um fato cada; produtos órfãos carregam contra o membro Unknown e falham a reconciliação |
+| drift de esquema | uma coluna renomeada é rejeitada, nada é carregado, a execução fica registrada como falha |
+| reconciliação | apagar uma linha de fato é detectado exatamente pelas duas checagens que deveriam disparar |
 
-CI runs the suite on Python 3.11, 3.12 and 3.13 against a PostgreSQL service container, then runs the pipeline twice through `docker compose` to check the rerun.
+O CI roda a suíte em Python 3.11, 3.12 e 3.13 contra um service container PostgreSQL, e depois executa o pipeline duas vezes via `docker compose` para verificar a reexecução.
 
-## Limitations
+## Limitações
 
-- The transform is the bottleneck (66% of the time at scale 10) and has not been tuned yet.
-- Each run is a full snapshot of the source. Incremental loading with change data capture is day 03.
-- Dimensions are SCD type 1: when a product's cost changes, historical margins are recomputed with the new cost on the next load of those lines. Type 2 dimensions would keep history.
-- Data quality beyond structure and reconciliation (nulls, outliers, value ranges) is day 02.
-- Benchmarks ran on an embedded PostgreSQL on Windows with default settings, not on a tuned server.
+- A transformação é o gargalo (66% do tempo na escala 10) e ainda não foi ajustada.
+- Cada execução é um snapshot completo da origem. Carga incremental com change data capture é o dia 03.
+- As dimensões são SCD tipo 1: quando o custo de um produto muda, as margens históricas são recalculadas com o novo custo na próxima carga dessas linhas. Dimensões tipo 2 guardariam histórico.
+- Qualidade de dados além de estrutura e reconciliação (nulos, outliers, faixas de valores) é o dia 02.
+- Os benchmarks rodaram num PostgreSQL embutido no Windows com configuração padrão, não num servidor ajustado.
 
-## Project structure
+## Estrutura do projeto
 
 ```
 src/ecommerce_data_pipeline/
-  sql/schema.sql     raw, mart and meta DDL, Unknown members
-  sql/transform.sql  star schema upserts
-  sql/checks.sql     reconciliation queries
-  load.py            COPY and INSERT loaders, column contract
-  pipeline.py        run orchestration and run log
-  cli.py             ecom-pipeline command
-tests/               integration tests on PostgreSQL
-bench/               benchmark scripts and harness
-results/             raw benchmark JSON
-docs/assets/         charts generated from results/
+  sql/schema.sql     DDL de raw, mart e meta, membros Unknown
+  sql/transform.sql  upserts do esquema estrela
+  sql/checks.sql     consultas de reconciliação
+  load.py            loaders COPY e INSERT, contrato de colunas
+  pipeline.py        orquestração da execução e log
+  cli.py             comando ecom-pipeline
+tests/               testes de integração em PostgreSQL
+bench/               scripts e harness de benchmark
+results/             JSON bruto do benchmark
+docs/assets/         gráficos gerados a partir de results/
 ```
 
-## Part of the series
+## Parte da série
 
-This is day 01 of [30 Days of Data & Software Engineering](https://github.com/silvano-moraes-de-souza/30-days-data-eng). Previous: day 00, [shopflow-datagen](https://github.com/silvano-moraes-de-souza/shopflow-datagen). Next: day 02, Data Quality Engine.
+Este é o dia 01 de [30 Dias de Dados e Engenharia de Software](https://github.com/silvano-moraes-de-souza/30-days-data-eng). Anterior: dia 00, [shopflow-datagen](https://github.com/silvano-moraes-de-souza/shopflow-datagen). Próximo: dia 02, Data Quality Engine.
 
-## Author
+## Autor
 
-Silvano Moraes de Souza · [GitHub](https://github.com/silvano-moraes-de-souza) · [Portfolio](https://silvanomsouza.vercel.app/) · [LinkedIn](https://www.linkedin.com/in/silvano-moraes-de-souza)
+Silvano Moraes de Souza · [GitHub](https://github.com/silvano-moraes-de-souza) · [Portfólio](https://silvanomsouza.vercel.app/) · [LinkedIn](https://www.linkedin.com/in/silvano-moraes-de-souza)
