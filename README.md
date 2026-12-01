@@ -148,7 +148,7 @@ O tempo cresce linearmente com o volume: 10x as linhas leva cerca de 10x o tempo
 
 | Decisão | Alternativas | Motivo |
 |---|---|---|
-| ELT: pousar o raw, transformar em SQL | Transformar em pandas antes de carregar | O banco faz os joins e agregações para os quais foi feito, o raw fica disponível para replays e auditorias, e a lógica vive em SQL versionado. |
+| ELT: gravar o raw e transformar em SQL | Transformar em pandas antes de carregar | O banco faz os joins e agregações para os quais foi feito, o raw fica disponível para replays e auditorias, e a lógica vive em SQL versionado. |
 | COPY para a carga | INSERT, `executemany`, `to_sql` do pandas | 2,7x o throughput dos INSERTs com pipeline no benchmark acima. |
 | Apagar e recarregar o lote em uma transação | Upsert em cada linha raw | O raw é um log do que chegou. Substituir o lote atomicamente torna as reexecuções seguras sem precisar de chave em linhas de origem que podem estar duplicadas. |
 | Upserts por chaves naturais no mart | Truncar e reconstruir o mart | Outros lotes já presentes no mart ficam intactos, e reexecutar o mesmo lote é no-op. |
